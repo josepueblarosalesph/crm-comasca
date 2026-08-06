@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\CostCenter;
+use App\Models\Employee;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 
@@ -43,6 +44,34 @@ class OrganizationDashboard extends Component
     public function centers()
     {
         return CostCenter::query()->with(['employees.directReports'])->get();
+    }
+
+    #[Computed]
+    public function searchResults()
+    {
+        $term = trim($this->search);
+
+        if (mb_strlen($term) < 2) {
+            return collect();
+        }
+
+        return Employee::query()->with('costCenter')
+            ->where(function ($query) use ($term) {
+                $query->where('name', 'like', "%{$term}%")
+                    ->orWhere('rut', 'like', "%{$term}%")
+                    ->orWhere('role', 'like', "%{$term}%")
+                    ->orWhere('specialty', 'like', "%{$term}%")
+                    ->orWhereHas('costCenter', fn ($center) => $center->where('name', 'like', "%{$term}%"));
+            })
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+    }
+
+    public function clearSearch(): void
+    {
+        $this->search = '';
+        unset($this->searchResults);
     }
 
     public function render()

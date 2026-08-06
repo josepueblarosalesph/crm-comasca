@@ -94,4 +94,16 @@ class PersonnelManagementTest extends TestCase
             ->call('save')
             ->assertHasErrors('supervisorId');
     }
+
+    public function test_dashboard_search_finds_people_and_links_to_their_profile(): void
+    {
+        $person = Employee::where('name', 'Alejandra Bravo')->firstOrFail();
+
+        Livewire::test(\App\Livewire\OrganizationDashboard::class)
+            ->set('search', 'Alejandra')
+            ->assertSee('Alejandra Bravo')
+            ->assertSee(route('people.show', $person), false)
+            ->call('clearSearch')
+            ->assertSet('search', '');
+    }
 }

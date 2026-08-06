@@ -4,10 +4,12 @@ namespace App\Livewire;
 
 use App\Models\Employee;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class PeopleIndex extends Component
 {
+    #[Url]
     public string $search = '';
     public string $status = 'Todos';
 
