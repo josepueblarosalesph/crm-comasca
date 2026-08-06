@@ -13,4 +13,9 @@ class CostCenter extends Model
     {
         return $this->hasMany(Employee::class);
     }
+
+    public function projections(): HasMany
+    {
+        return $this->hasMany(PersonnelProjection::class);
+    }
 }

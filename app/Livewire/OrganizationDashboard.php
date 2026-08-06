@@ -14,6 +14,13 @@ class OrganizationDashboard extends Component
     public array $expandedPeople = [];
     public string $search = '';
     public bool $showNames = false;
+    public string $roleFilter = 'Todos';
+
+    #[Computed]
+    public function roles()
+    {
+        return Employee::query()->distinct()->orderBy('role')->pluck('role');
+    }
 
     public function toggleCenter(int $centerId): void
     {
