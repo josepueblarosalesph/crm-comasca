@@ -3,7 +3,7 @@
 
     <main>
         <header class="topbar">
-            <button class="mobile-menu" aria-label="Abrir menú">☰</button>
+            <label class="mobile-menu" for="mobile-menu-toggle" aria-label="Abrir menú">☰</label>
             <div class="search"><span>⌕</span><input wire:model.live.debounce.250ms="search" aria-label="Buscar personas o cargos" placeholder="Buscar persona o cargo..."></div>
             <div class="top-actions"><button class="icon-button" aria-label="Notificaciones">◌<span></span></button><div class="today"><small>Hoy</small><strong>{{ now()->locale('es')->translatedFormat('d M Y') }}</strong></div></div>
         </header>
