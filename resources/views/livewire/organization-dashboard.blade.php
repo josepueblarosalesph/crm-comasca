@@ -46,7 +46,7 @@
             </section>
 
             <section class="org-section">
-                <div class="section-title"><div><h2>Organigrama por centro de coste</h2><p>Selecciona un centro y luego una persona para abrir su ficha</p></div></div>
+                <div class="section-title"><div><h2>Organigrama por centro de coste</h2><p>{{ $showNames ? 'Vista detallada con nombres y dependencias' : 'Vista ejecutiva con cantidades por cargo' }}</p></div><div class="view-switch-wrap"><span>Números</span><button class="view-switch {{ $showNames ? 'active' : '' }}" wire:click="toggleNames" role="switch" aria-checked="{{ $showNames ? 'true' : 'false' }}" aria-label="Mostrar nombres de las personas"><i></i></button><span>Nombres</span></div></div>
                 <div class="scroll-hint"><span>↔</span> Desplázate horizontalmente para ver todo el organigrama</div>
                 <div class="org-scroll" tabindex="0" role="region" aria-label="Organigrama desplazable horizontalmente">
                 @php
@@ -71,11 +71,25 @@
                             </button>
                             @if($isOpen)
                             <div class="org-tree">
+                                @if(!$showNames)
+                                <div class="role-summary-list">
+                                    @foreach($roleGroups as $role => $people)
+                                    <div class="role-summary-row" wire:key="summary-{{ $center->id }}-{{ $role }}">
+                                        <span class="role-avatar">{{ collect(explode(' ', $role))->map(fn($word) => mb_substr($word, 0, 1))->join('') }}</span>
+                                        <span class="role-summary-name">{{ $role }}</span>
+                                        <strong>{{ $people->count() }}</strong>
+                                        <small>{{ $people->count() === 1 ? 'persona' : 'personas' }}</small>
+                                    </div>
+                                    @endforeach
+                                    <div class="role-summary-total"><span>Total del centro</span><strong>{{ $employees->count() }}</strong></div>
+                                </div>
+                                @else
                                 @forelse($employees->whereNull('supervisor_id') as $rootPerson)
                                     <x-org-person-node :person="$rootPerson" :expanded-people="$expandedPeople" />
                                 @empty
                                     <p class="org-empty">Este centro aún no tiene una jefatura principal.</p>
                                 @endforelse
+                                @endif
                             </div>
                             @endif
                         </article>

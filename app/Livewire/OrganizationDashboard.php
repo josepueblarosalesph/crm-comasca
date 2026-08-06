@@ -13,6 +13,7 @@ class OrganizationDashboard extends Component
     public array $expandedRoles = [];
     public array $expandedPeople = [];
     public string $search = '';
+    public bool $showNames = false;
 
     public function toggleCenter(int $centerId): void
     {
@@ -28,6 +29,11 @@ class OrganizationDashboard extends Component
     public function togglePerson(int $personId): void
     {
         $this->expandedPeople[$personId] = ! ($this->expandedPeople[$personId] ?? false);
+    }
+
+    public function toggleNames(): void
+    {
+        $this->showNames = ! $this->showNames;
     }
 
     public function expandAll(): void
