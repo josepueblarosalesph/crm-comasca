@@ -1,0 +1,16 @@
+<div class="app-shell"><x-sidebar /><main><x-topbar />
+<div class="content module-page projection-page">
+    <section class="page-heading"><div><p class="eyebrow">PLANIFICACIÓN / DOTACIÓN</p><h1>Proyección de personal</h1><p>Próximas altas y bajas planificadas para cada obra.</p></div><button class="primary-button" wire:click="$toggle('showForm')">+ Agregar movimiento</button></section>
+    <section class="projection-summary">
+        @foreach($this->centers as $center)
+        @php $moves=$this->projections->where('cost_center_id',$center->id);$net=$moves->sum(fn($m)=>$m->type==='Alta'?$m->quantity:-$m->quantity); @endphp
+        <article><small>{{ $center->code }}</small><h3>{{ $center->name }}</h3><div><span>Actual <b>{{ $center->employees_count }}</b></span><span>Proyectado <b>{{ $center->employees_count + $net }}</b></span><em class="{{ $net>=0?'positive':'negative' }}">{{ $net>=0?'+':'' }}{{ $net }}</em></div></article>
+        @endforeach
+    </section>
+    @if($showForm)<section class="data-card projection-form"><h2>Nuevo movimiento proyectado</h2><form wire:submit="save"><label>Obra<select wire:model="costCenterId"><option value="">Seleccionar obra</option>@foreach($this->centers as $center)<option value="{{ $center->id }}">{{ $center->name }}</option>@endforeach</select>@error('costCenterId')<small class="error">{{ $message }}</small>@enderror</label><label>Movimiento<select wire:model="type"><option>Alta</option><option>Baja</option></select></label><label>Cargo<select wire:model="role">@foreach($roles as $item)<option>{{ $item }}</option>@endforeach</select></label><label>Cantidad<input type="number" min="1" wire:model="quantity"></label><label>Fecha<input type="date" wire:model="effectiveDate"></label><label class="wide">Motivo<input wire:model="reason" placeholder="Ej. Inicio de terminaciones"></label><div class="form-actions wide"><button type="button" wire:click="$set('showForm',false)">Cancelar</button><button class="primary-button">Guardar proyección</button></div></form></section>@endif
+    <section class="projection-toolbar"><select wire:model.live="centerFilter"><option>Todos</option>@foreach($this->centers as $center)<option value="{{ $center->id }}">{{ $center->name }}</option>@endforeach</select><span>Próximos movimientos</span></section>
+    <section class="timeline">
+        @forelse($this->projections as $movement)<article class="timeline-item {{ strtolower($movement->type) }}"><div class="timeline-date"><b>{{ $movement->effective_date->format('d') }}</b><small>{{ $movement->effective_date->locale('es')->translatedFormat('M') }}</small></div><div class="movement-icon">{{ $movement->type==='Alta'?'+':'−' }}</div><div class="movement-copy"><span>{{ $movement->costCenter->name }} · {{ $movement->costCenter->code }}</span><h3>{{ $movement->type }} de {{ $movement->quantity }} {{ $movement->role }}</h3><p>{{ $movement->reason ?: 'Sin observaciones' }}</p></div><span class="movement-badge">{{ $movement->type }}</span><button class="delete-movement" wire:click="delete({{ $movement->id }})" wire:confirm="¿Eliminar esta proyección?">×</button></article>
+        @empty<div class="data-card empty-state">No hay movimientos proyectados para este filtro.</div>@endforelse
+    </section>
+</div></main></div>

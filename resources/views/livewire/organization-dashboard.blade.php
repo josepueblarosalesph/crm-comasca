@@ -46,7 +46,7 @@
             </section>
 
             <section class="org-section">
-                <div class="section-title"><div><h2>Organigrama por centro de coste</h2><p>{{ $showNames ? 'Vista detallada con nombres y dependencias' : 'Vista ejecutiva con cantidades por cargo' }}</p></div><div class="view-switch-wrap"><span>Números</span><button class="view-switch {{ $showNames ? 'active' : '' }}" wire:click="toggleNames" role="switch" aria-checked="{{ $showNames ? 'true' : 'false' }}" aria-label="Mostrar nombres de las personas"><i></i></button><span>Nombres</span></div></div>
+                <div class="section-title"><div><h2>Organigrama por centro de coste</h2><p>{{ $showNames ? 'Vista detallada con nombres y dependencias' : 'Vista ejecutiva con cantidades por cargo' }}</p></div><div class="org-controls"><label class="role-filter">Cargo<select wire:model.live="roleFilter"><option>Todos</option>@foreach($this->roles as $role)<option>{{ $role }}</option>@endforeach</select></label><div class="view-switch-wrap"><span>Números</span><button class="view-switch {{ $showNames ? 'active' : '' }}" wire:click="toggleNames" role="switch" aria-checked="{{ $showNames ? 'true' : 'false' }}" aria-label="Mostrar nombres de las personas"><i></i></button><span>Nombres</span></div></div></div>
                 <div class="scroll-hint"><span>↔</span> Desplázate horizontalmente para ver todo el organigrama</div>
                 <div class="org-scroll" tabindex="0" role="region" aria-label="Organigrama desplazable horizontalmente">
                 @php
@@ -59,15 +59,15 @@
                 <div class="centers-grid">
                     @foreach($this->centers as $center)
                         @php
-                            $employees = $center->employees; $isOpen = $expandedCenters[$center->id] ?? false; $roleGroups = $employees->groupBy('role');
+                            $employees = $center->employees; $visibleEmployees = $roleFilter === 'Todos' ? $employees : $employees->where('role', $roleFilter); $isOpen = $expandedCenters[$center->id] ?? false; $roleGroups = $visibleEmployees->groupBy('role');
                             $matches = trim($search) === '' || str_contains(mb_strtolower($center->name.' '.$employees->pluck('name')->join(' ').' '.$employees->pluck('role')->join(' ')), mb_strtolower($search));
                         @endphp
-                        @if($matches)
+                        @if($matches && $visibleEmployees->isNotEmpty())
                         <article class="center-branch {{ $isOpen ? 'open' : '' }}" wire:key="center-{{ $center->id }}">
                             <button class="center-card" wire:click="toggleCenter({{ $center->id }})" aria-expanded="{{ $isOpen ? 'true' : 'false' }}">
                                 <span class="center-accent {{ $center->color }}"></span>
                                 <span class="center-main"><span class="center-code">{{ $center->code }}</span><strong>{{ $center->name }}</strong><small>{{ $center->location }}</small></span>
-                                <span class="headcount"><b>{{ $employees->count() }}</b><small>personas</small></span><span class="chevron">{{ $isOpen ? '−' : '+' }}</span>
+                                <span class="headcount"><b>{{ $visibleEmployees->count() }}</b><small>{{ $roleFilter === 'Todos' ? 'personas' : $roleFilter }}</small></span><span class="chevron">{{ $isOpen ? '−' : '+' }}</span>
                             </button>
                             @if($isOpen)
                             <div class="org-tree">
@@ -81,14 +81,20 @@
                                         <small>{{ $people->count() === 1 ? 'persona' : 'personas' }}</small>
                                     </div>
                                     @endforeach
-                                    <div class="role-summary-total"><span>Total del centro</span><strong>{{ $employees->count() }}</strong></div>
+                                    <div class="role-summary-total"><span>{{ $roleFilter === 'Todos' ? 'Total del centro' : 'Total filtrado' }}</span><strong>{{ $visibleEmployees->count() }}</strong></div>
                                 </div>
+                                @else
+                                @if($roleFilter !== 'Todos')
+                                    @foreach($visibleEmployees as $person)
+                                        <a class="person-row filtered-person" href="{{ route('people.show', $person) }}"><span class="person-avatar">{{ collect(explode(' ', $person->name))->map(fn($word) => mb_substr($word, 0, 1))->take(2)->join('') }}</span><span><strong>{{ $person->name }}</strong><small>{{ $person->role }} · {{ $person->specialty }}</small></span><i class="status {{ str($person->status)->lower() }}"></i></a>
+                                    @endforeach
                                 @else
                                 @forelse($employees->whereNull('supervisor_id') as $rootPerson)
                                     <x-org-person-node :person="$rootPerson" :expanded-people="$expandedPeople" />
                                 @empty
                                     <p class="org-empty">Este centro aún no tiene una jefatura principal.</p>
                                 @endforelse
+                                @endif
                                 @endif
                             </div>
                             @endif
