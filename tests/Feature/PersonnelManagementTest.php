@@ -64,6 +64,7 @@ class PersonnelManagementTest extends TestCase
 
         Livewire::test(\App\Livewire\OrganizationDashboard::class)
             ->call('toggleCenter', $center->id)
+            ->call('toggleNames')
             ->call('togglePerson', $root->id)
             ->assertSee($secondLevel->name)
             ->call('togglePerson', $secondLevel->id)
@@ -105,5 +106,20 @@ class PersonnelManagementTest extends TestCase
             ->assertSee(route('people.show', $person), false)
             ->call('clearSearch')
             ->assertSet('search', '');
+    }
+
+    public function test_organization_chart_defaults_to_numbers_and_can_show_names(): void
+    {
+        $center = CostCenter::where('code', 'CC-O01')->firstOrFail();
+        $root = $center->employees()->whereNull('supervisor_id')->firstOrFail();
+
+        Livewire::test(\App\Livewire\OrganizationDashboard::class)
+            ->call('toggleCenter', $center->id)
+            ->assertSet('showNames', false)
+            ->assertSee('Total del centro')
+            ->assertDontSee($root->name)
+            ->call('toggleNames')
+            ->assertSet('showNames', true)
+            ->assertSee($root->name);
     }
 }

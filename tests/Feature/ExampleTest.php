@@ -31,6 +31,7 @@ class ExampleTest extends TestCase
         Livewire::test(OrganizationDashboard::class)
             ->call('toggleCenter', $center->id)
             ->assertSet("expandedCenters.{$center->id}", true)
+            ->call('toggleNames')
             ->assertSee($root->name)
             ->call('togglePerson', $root->id)
             ->assertSee($directReport->name);
