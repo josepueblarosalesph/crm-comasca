@@ -47,6 +47,19 @@ class CompanySeeder extends Seeder
                     $counter++;
                 }
             }
+
+            // Cada grupo depende del nivel anterior, permitiendo un organigrama profundo.
+            $levels = $center->employees()->orderBy('id')->get()->groupBy('role')->values();
+            $previousLevel = collect();
+            foreach ($levels as $levelIndex => $level) {
+                foreach ($level->values() as $index => $employee) {
+                    $supervisor = $levelIndex === 0
+                        ? ($index === 0 ? null : $level->first())
+                        : $previousLevel[$index % $previousLevel->count()];
+                    $employee->update(['supervisor_id' => $supervisor?->id]);
+                }
+                $previousLevel = $level;
+            }
         }
 
         // Personal contratado y disponible para una nueva asignación.

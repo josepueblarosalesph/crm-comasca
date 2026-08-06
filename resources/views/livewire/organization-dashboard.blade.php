@@ -28,6 +28,12 @@
 
             <section class="org-section">
                 <div class="section-title"><div><h2>Organigrama por centro de coste</h2><p>Selecciona un centro y luego una persona para abrir su ficha</p></div></div>
+                <div class="scroll-hint"><span>↔</span> Desplázate horizontalmente para ver todo el organigrama</div>
+                <div class="org-scroll" tabindex="0" role="region" aria-label="Organigrama desplazable horizontalmente">
+                @php
+                    $centerCount = max($this->centers->count(), 1);
+                @endphp
+                <div class="org-canvas" style="--center-count: {{ $centerCount }}; --branch-inset: calc({{ 50 / $centerCount }}% - {{ 7 * ($centerCount - 1) / $centerCount }}px)">
                 <div class="company-root"><div class="root-icon">N</div><div><small>EMPRESA</small><strong>Constructora Nexo</strong><span>{{ $assigned }} asignadas · {{ $this->centers->count() }} centros de coste</span></div></div>
                 <div class="trunk"></div>
 
@@ -45,27 +51,19 @@
                                 <span class="headcount"><b>{{ $employees->count() }}</b><small>personas</small></span><span class="chevron">{{ $isOpen ? '−' : '+' }}</span>
                             </button>
                             @if($isOpen)
-                            <div class="role-list">
-                                @foreach($roleGroups as $role => $people)
-                                    @php $roleKey = $center->id.'-'.$role; $roleOpen = $expandedRoles[$roleKey] ?? false; @endphp
-                                    <div class="role-group" wire:key="role-{{ $roleKey }}">
-                                        <button class="role-row" wire:click="toggleRole({{ $center->id }}, {{ Illuminate\Support\Js::from($role) }})" aria-expanded="{{ $roleOpen ? 'true' : 'false' }}">
-                                            <span class="role-avatar">{{ collect(explode(' ', $role))->map(fn($w) => mb_substr($w, 0, 1))->join('') }}</span><span class="role-name">{{ $role }}</span><span class="role-count">{{ $people->count() }}</span><span class="mini-chevron">{{ $roleOpen ? '⌃' : '⌄' }}</span>
-                                        </button>
-                                        @if($roleOpen)
-                                        <div class="people-list">
-                                            @foreach($people as $person)
-                                            <a class="person-row" href="{{ route('people.show', $person) }}"><span class="person-avatar">{{ collect(explode(' ', $person->name))->map(fn($w) => mb_substr($w, 0, 1))->take(2)->join('') }}</span><span><strong>{{ $person->name }}</strong><small>{{ $person->specialty }}</small></span><i class="status {{ str($person->status)->lower() }}" title="{{ $person->status }}"></i></a>
-                                            @endforeach
-                                        </div>
-                                        @endif
-                                    </div>
-                                @endforeach
+                            <div class="org-tree">
+                                @forelse($employees->whereNull('supervisor_id') as $rootPerson)
+                                    <x-org-person-node :person="$rootPerson" :expanded-people="$expandedPeople" />
+                                @empty
+                                    <p class="org-empty">Este centro aún no tiene una jefatura principal.</p>
+                                @endforelse
                             </div>
                             @endif
                         </article>
                         @endif
                     @endforeach
+                </div>
+                </div>
                 </div>
             </section>
         </div>

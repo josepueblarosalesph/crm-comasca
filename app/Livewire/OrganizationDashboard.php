@@ -10,6 +10,7 @@ class OrganizationDashboard extends Component
 {
     public array $expandedCenters = [];
     public array $expandedRoles = [];
+    public array $expandedPeople = [];
     public string $search = '';
 
     public function toggleCenter(int $centerId): void
@@ -23,17 +24,25 @@ class OrganizationDashboard extends Component
         $this->expandedRoles[$key] = ! ($this->expandedRoles[$key] ?? false);
     }
 
+    public function togglePerson(int $personId): void
+    {
+        $this->expandedPeople[$personId] = ! ($this->expandedPeople[$personId] ?? false);
+    }
+
     public function expandAll(): void
     {
         foreach ($this->centers as $center) {
             $this->expandedCenters[$center->id] = true;
+            foreach ($center->employees as $employee) {
+                $this->expandedPeople[$employee->id] = true;
+            }
         }
     }
 
     #[Computed]
     public function centers()
     {
-        return CostCenter::query()->with('employees')->get();
+        return CostCenter::query()->with(['employees.directReports'])->get();
     }
 
     public function render()

@@ -25,12 +25,14 @@ class ExampleTest extends TestCase
     {
         $this->seed(CompanySeeder::class);
         $center = CostCenter::where('code', 'CC-O01')->firstOrFail();
+        $root = $center->employees()->whereNull('supervisor_id')->firstOrFail();
+        $directReport = $root->directReports()->firstOrFail();
 
         Livewire::test(OrganizationDashboard::class)
             ->call('toggleCenter', $center->id)
             ->assertSet("expandedCenters.{$center->id}", true)
-            ->assertSee('Capataces')
-            ->call('toggleRole', $center->id, 'Capataces')
-            ->assertSee($center->employees()->where('role', 'Capataces')->first()->name);
+            ->assertSee($root->name)
+            ->call('togglePerson', $root->id)
+            ->assertSee($directReport->name);
     }
 }

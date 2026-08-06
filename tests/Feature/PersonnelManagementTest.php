@@ -51,4 +51,47 @@ class PersonnelManagementTest extends TestCase
         Livewire::test(CostCentersManager::class)->call('delete', $center->id);
         $this->assertDatabaseMissing('cost_centers', ['id' => $center->id]);
     }
+
+    public function test_the_organization_chart_supports_multiple_levels(): void
+    {
+        $center = CostCenter::where('code', 'CC-O01')->firstOrFail();
+        $root = Employee::where('cost_center_id', $center->id)->whereNull('supervisor_id')->firstOrFail();
+        $secondLevel = $root->directReports()->firstOrFail();
+        $thirdLevel = $secondLevel->directReports()->firstOrFail();
+
+        $this->assertSame($root->id, $secondLevel->supervisor_id);
+        $this->assertSame($secondLevel->id, $thirdLevel->supervisor_id);
+
+        Livewire::test(\App\Livewire\OrganizationDashboard::class)
+            ->call('toggleCenter', $center->id)
+            ->call('togglePerson', $root->id)
+            ->assertSee($secondLevel->name)
+            ->call('togglePerson', $secondLevel->id)
+            ->assertSee($thirdLevel->name);
+    }
+
+    public function test_a_person_cannot_report_to_their_own_descendant(): void
+    {
+        $root = Employee::whereNull('supervisor_id')->whereNotNull('cost_center_id')->firstOrFail();
+        $descendant = Employee::findOrFail($root->descendants()[0]);
+
+        Livewire::test(PersonShow::class, ['employee' => $root])
+            ->set('supervisorId', $descendant->id)->call('save')
+            ->assertHasErrors('supervisorId');
+    }
+
+    public function test_supervisor_choices_exclude_lower_ranks(): void
+    {
+        $center = CostCenter::where('code', 'CC-O01')->firstOrFail();
+        $capataz = Employee::where('cost_center_id', $center->id)->where('role', 'Capataces')->firstOrFail();
+        $jefatura = Employee::where('cost_center_id', $center->id)->where('role', 'Jefatura')->firstOrFail();
+        $obrero = Employee::where('cost_center_id', $center->id)->where('role', 'Obreros')->firstOrFail();
+
+        Livewire::test(PersonShow::class, ['employee' => $capataz])
+            ->assertSee($jefatura->name)
+            ->assertDontSee($obrero->name)
+            ->set('supervisorId', $obrero->id)
+            ->call('save')
+            ->assertHasErrors('supervisorId');
+    }
 }
