@@ -4,7 +4,26 @@
     <main>
         <header class="topbar">
             <label class="mobile-menu" for="mobile-menu-toggle" aria-label="Abrir menú">☰</label>
-            <div class="search"><span>⌕</span><input wire:model.live.debounce.250ms="search" aria-label="Buscar personas o cargos" placeholder="Buscar persona o cargo..."></div>
+            <div class="search global-people-search">
+                <span>⌕</span>
+                <input wire:model.live.debounce.250ms="search" aria-label="Buscar personas" placeholder="Buscar por nombre, RUT, cargo o especialidad..." autocomplete="off">
+                @if($search !== '')<button wire:click="clearSearch" class="search-clear" aria-label="Limpiar búsqueda">×</button>@endif
+                <span class="search-loading" wire:loading wire:target="search">Buscando...</span>
+                @if(mb_strlen(trim($search)) >= 2)
+                <div class="people-search-results" role="listbox" aria-label="Resultados de personas">
+                    @forelse($this->searchResults as $person)
+                    <a href="{{ route('people.show', $person) }}" class="people-search-result" role="option" wire:key="search-person-{{ $person->id }}">
+                        <span class="person-avatar">{{ collect(explode(' ', $person->name))->map(fn($word) => mb_substr($word, 0, 1))->take(2)->join('') }}</span>
+                        <span class="search-person-copy"><strong>{{ $person->name }}</strong><small>{{ $person->role }} · {{ $person->specialty }}</small><em>{{ $person->costCenter?->name ?? 'Disponible · Sin asignación' }}</em></span>
+                        <span class="search-arrow">→</span>
+                    </a>
+                    @empty
+                    <div class="search-empty"><b>Sin resultados</b><span>No encontramos personas para “{{ $search }}”.</span></div>
+                    @endforelse
+                    <a class="search-all-link" href="{{ route('people.index', ['search' => $search]) }}">Ver listado completo de personas →</a>
+                </div>
+                @endif
+            </div>
             <div class="top-actions"><button class="icon-button" aria-label="Notificaciones">◌<span></span></button><div class="today"><small>Hoy</small><strong>{{ now()->locale('es')->translatedFormat('d M Y') }}</strong></div></div>
         </header>
 
