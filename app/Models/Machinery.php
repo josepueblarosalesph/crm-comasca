@@ -9,7 +9,7 @@ class Machinery extends Model
 {
     protected $fillable = [
         'cost_center_id', 'code', 'name', 'category', 'type', 'brand', 'model',
-        'status', 'next_maintenance_at', 'notes',
+        'status', 'responsible', 'next_maintenance_at', 'notes',
     ];
 
     protected function casts(): array

@@ -19,5 +19,6 @@ class DatabaseSeeder extends Seeder
         $this->call(MachinerySeeder::class);
         $this->call(VehicleSeeder::class);
         $this->call(OrganizationHierarchySeeder::class);
+        $this->call(ResourceMovementSeeder::class);
     }
 }

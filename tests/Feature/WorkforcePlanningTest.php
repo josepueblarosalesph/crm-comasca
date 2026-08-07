@@ -48,11 +48,13 @@ class WorkforcePlanningTest extends TestCase
         $this->assertDatabaseMissing('personnel_projections', ['id' => $projection->id]);
     }
 
-    public function test_assistant_recommends_staffing_alternatives(): void
+    public function test_resource_management_assistant_answers_demo_questions(): void
     {
         Livewire::test(StaffingAssistant::class)
-            ->call('ask', 'Me faltan 2 obreros en Obra 1')
-            ->assertSee('Para cubrir 2 Obreros en Obra 1')
-            ->assertSee('Asignar disponibles');
+            ->assertSee('Asistente de gestión de recursos')
+            ->call('ask', 'Dónde tengo recursos disponibles')
+            ->assertSee('Recursos sin centro de coste')
+            ->call('ask', 'Cuántos jornaleros tengo por cada cuadrilla y por cada obra')
+            ->assertSee('Jornaleros por cuadrilla');
     }
 }

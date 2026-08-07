@@ -27,6 +27,8 @@ class MachineryInventory extends Component
 
     public string $status = 'Operativa';
 
+    public string $responsible = '';
+
     public string $next_maintenance_at = '';
 
     public string $notes = '';
@@ -52,6 +54,7 @@ class MachineryInventory extends Component
             'brand' => 'nullable|max:100',
             'model' => 'nullable|max:100',
             'status' => 'required|in:Operativa,Disponible,Mantención,Detenida',
+            'responsible' => 'nullable|max:120',
             'next_maintenance_at' => 'nullable|date',
             'notes' => 'nullable|max:1000',
         ];
@@ -110,6 +113,7 @@ class MachineryInventory extends Component
         $this->brand = $machine->brand ?? '';
         $this->model = $machine->model ?? '';
         $this->status = $machine->status;
+        $this->responsible = $machine->responsible ?? '';
         $this->next_maintenance_at = $machine->next_maintenance_at?->format('Y-m-d') ?? '';
         $this->notes = $machine->notes ?? '';
         $this->showForm = true;
@@ -134,7 +138,7 @@ class MachineryInventory extends Component
 
     public function resetForm(): void
     {
-        $this->reset(['editingId', 'cost_center_id', 'code', 'name', 'type', 'brand', 'model', 'next_maintenance_at', 'notes']);
+        $this->reset(['editingId', 'cost_center_id', 'code', 'name', 'type', 'brand', 'model', 'responsible', 'next_maintenance_at', 'notes']);
         $this->category = 'Mayor';
         $this->status = 'Operativa';
         $this->showForm = false;

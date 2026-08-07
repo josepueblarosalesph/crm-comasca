@@ -31,11 +31,13 @@ class MachinerySeeder extends Seeder
             [null, 'MEN-008', 'Vibrador de hormigón', 'Menor', 'Vibrador', 'Honda', 'GX160', 'Disponible', 48],
         ];
 
-        foreach ($machines as [$centerCode, $code, $name, $category, $type, $brand, $model, $status, $maintenanceDays]) {
+        $responsibles = ['Patricio Rojas', 'Miguel Soto', 'Carlos Medina', 'Jorge Silva', 'Daniel Muñoz'];
+        foreach ($machines as $index => [$centerCode, $code, $name, $category, $type, $brand, $model, $status, $maintenanceDays]) {
             Machinery::updateOrCreate(['code' => $code], [
                 'cost_center_id' => $centerCode ? ($centers[$centerCode] ?? null) : null,
                 'name' => $name, 'category' => $category, 'type' => $type,
                 'brand' => $brand, 'model' => $model, 'status' => $status,
+                'responsible' => $centerCode ? $responsibles[$index % count($responsibles)] : null,
                 'next_maintenance_at' => now()->addDays($maintenanceDays)->toDateString(),
             ]);
         }

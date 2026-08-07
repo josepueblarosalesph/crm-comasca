@@ -22,10 +22,10 @@ class PersonnelManagementTest extends TestCase
         $this->seed(CompanySeeder::class);
     }
 
-    public function test_people_and_available_pages_are_accessible(): void
+    public function test_people_and_resource_inventory_pages_are_accessible(): void
     {
         $this->get(route('people.index'))->assertOk()->assertSee('Todo el personal');
-        $this->get(route('people.available'))->assertOk()->assertSee('Personal disponible')->assertSee('Alejandra Bravo');
+        $this->get(route('resources.index'))->assertOk()->assertSee('Inventario de Recursos')->assertSee('Alejandra Bravo');
     }
 
     public function test_a_person_status_and_assignment_can_be_changed(): void

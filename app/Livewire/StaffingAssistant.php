@@ -4,56 +4,72 @@ namespace App\Livewire;
 
 use App\Models\CostCenter;
 use App\Models\Employee;
-use App\Models\PersonnelProjection;
+use App\Models\Machinery;
+use App\Models\ResourceMovement;
+use App\Models\Vehicle;
 use Livewire\Component;
 
 class StaffingAssistant extends Component
 {
     public string $question = '';
+
     public array $messages = [];
 
     public function mount(): void
     {
-        $this->messages[] = ['from' => 'assistant', 'text' => 'Dime qué cargo te falta y en qué obra. Revisaré personal disponible, otras obras y movimientos proyectados.', 'options' => []];
+        $this->messages[] = ['from' => 'assistant', 'text' => 'Hola. Puedo responder consultas breves sobre disponibilidad, movimientos recientes y distribución de recursos.', 'options' => []];
     }
 
     public function ask(?string $preset = null): void
     {
         $question = trim($preset ?? $this->question);
-        if ($question === '') return;
+        if ($question === '') {
+            return;
+        }
         $this->messages[] = ['from' => 'user', 'text' => $question, 'options' => []];
-        $this->messages[] = $this->buildAnswer($question);
+        $this->messages[] = ['from' => 'assistant', 'text' => $this->answer($question), 'options' => []];
         $this->question = '';
     }
 
-    private function buildAnswer(string $question): array
+    private function answer(string $question): string
     {
         $normalized = mb_strtolower($question);
-        $role = str_contains($normalized, 'capata') ? 'Capataces' : (str_contains($normalized, 'obrer') ? 'Obreros' : null);
-        $center = CostCenter::all()->first(fn ($center) => str_contains($normalized, mb_strtolower($center->name)) || str_contains($normalized, mb_strtolower($center->code)));
+        if (str_contains($normalized, 'disponible')) {
+            return 'Recursos sin centro de coste: '.Employee::whereNull('cost_center_id')->count().' personas, '.Vehicle::whereNull('cost_center_id')->count().' vehículos, '.Machinery::whereNull('cost_center_id')->where('category', 'Mayor')->count().' máquinas mayores y '.Machinery::whereNull('cost_center_id')->where('category', 'Menor')->count().' máquinas menores.';
+        }
+        if (str_contains($normalized, 'movimiento') || str_contains($normalized, 'día anterior') || str_contains($normalized, 'ayer')) {
+            $movements = ResourceMovement::whereDate('moved_at', yesterday())->get();
+            if ($movements->isEmpty()) {
+                return 'No hay movimientos registrados durante el día anterior.';
+            }
+            $summary = $movements->groupBy('resource_type')->map(fn ($items, $type) => $items->count().' de '.$type)->values()->join(', ');
 
-        if (! $role || ! $center) {
-            return ['from' => 'assistant', 'text' => 'Necesito dos datos para darte una respuesta concreta: el cargo (obrero o capataz) y la obra de destino. Por ejemplo: “Me faltan 2 obreros en Obra 1”.', 'options' => []];
+            return 'Ayer se registraron '.$movements->count().' movimientos: '.$summary.'. Puedes revisar el detalle en Inventario de Recursos → Movimientos.';
+        }
+        if (str_contains($normalized, 'jornalero') || str_contains($normalized, 'cuadrilla')) {
+            $crews = CostCenter::where('unit_type', 'Cuadrilla')->withCount(['employees as journal_count' => fn ($query) => $query->where('specialty', 'Jornal')])->orderBy('code')->get();
+            $crewSummary = $crews->filter(fn ($crew) => $crew->journal_count > 0)->map(fn ($crew) => $crew->name.' ('.$crew->code.'): '.$crew->journal_count)->join('; ');
+            $works = CostCenter::where('unit_type', 'Obra')->orderBy('sort_order')->get();
+            $workSummary = $works->map(function ($work) {
+                $ids = $this->descendantIds($work);
+
+                return $work->name.': '.Employee::whereIn('cost_center_id', $ids)->where('specialty', 'Jornal')->count();
+            })->join('; ');
+
+            return 'Jornaleros por cuadrilla: '.($crewSummary ?: 'sin jornaleros registrados').'. Totales por obra: '.$workSummary.'.';
         }
 
-        preg_match('/(\d+)/', $normalized, $matches);
-        $needed = max(1, (int) ($matches[1] ?? 1));
-        $available = Employee::whereNull('cost_center_id')->where('role', $role)->get();
-        $minimum = $role === 'Capataces' ? 2 : 8;
-        $donors = CostCenter::whereKeyNot($center->id)->withCount(['employees as role_count' => fn ($query) => $query->where('role', $role)])->get()
-            ->map(fn ($donor) => ['center' => $donor->name, 'movable' => max(0, $donor->role_count - $minimum)])
-            ->filter(fn ($donor) => $donor['movable'] > 0)->sortByDesc('movable')->values();
-        $upcoming = PersonnelProjection::where('cost_center_id', $center->id)->where('role', $role)->whereDate('effective_date', '<=', today()->addDays(30))->get();
-        $projectedNet = $upcoming->sum(fn ($movement) => $movement->type === 'Alta' ? $movement->quantity : -$movement->quantity);
+        return 'Puedo ayudarte con tres consultas: recursos disponibles, resumen de movimientos de ayer y cantidad de jornaleros por cuadrilla y obra.';
+    }
 
-        $options = [];
-        if ($available->isNotEmpty()) $options[] = ['title' => 'Asignar disponibles', 'detail' => min($needed, $available->count()).' persona(s): '.$available->take($needed)->pluck('name')->join(', ').'.', 'kind' => 'recommended'];
-        foreach ($donors->take(2) as $donor) $options[] = ['title' => 'Traslado desde '.$donor['center'], 'detail' => 'Hasta '.min($needed, $donor['movable']).' '.$role.' sin bajar el mínimo operativo estimado.', 'kind' => 'transfer'];
-        $covered = min($needed, $available->count() + $donors->sum('movable'));
-        if ($covered < $needed) $options[] = ['title' => 'Contratación temporal', 'detail' => 'Faltaría cubrir '.($needed - $covered).' persona(s) después de los movimientos internos.', 'kind' => 'external'];
+    private function descendantIds(CostCenter $center): array
+    {
+        $ids = [$center->id];
+        foreach ($center->children as $child) {
+            $ids = array_merge($ids, $this->descendantIds($child));
+        }
 
-        $projectionText = $projectedNet === 0 ? 'No hay movimientos netos programados para este cargo en 30 días.' : 'La proyección a 30 días agrega un saldo de '.($projectedNet > 0 ? '+' : '').$projectedNet.' persona(s).';
-        return ['from' => 'assistant', 'text' => "Para cubrir {$needed} {$role} en {$center->name}: {$projectionText} Estas son las alternativas, ordenadas por menor impacto:", 'options' => $options];
+        return $ids;
     }
 
     public function render()

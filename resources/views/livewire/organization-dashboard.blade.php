@@ -44,7 +44,7 @@
                 <article class="stat-card"><div class="stat-icon navy">◈</div><div><span>Dotación total</span><strong>{{ $all->count() }}</strong><small><b>+5</b> este mes</small></div></article>
                 <article class="stat-card"><div class="stat-icon green">✓</div><div><span>Personal asignado</span><strong>{{ $assigned }}</strong><small>En {{ $this->centers->count() }} centros de coste</small></div></article>
                 <article class="stat-card"><div class="stat-icon blue">⌂</div><div><span>En obras</span><strong>{{ $field }}</strong><small>Estructura preparada para 5 obras</small></div></article>
-                <a class="stat-card stat-link" href="{{ route('people.available') }}"><div class="stat-icon amber">✦</div><div><span>Disponibles</span><strong>{{ $all->whereNull('cost_center_id')->count() }}</strong><small>Listos para asignar →</small></div></a>
+                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'personas']) }}"><div class="stat-icon amber">✦</div><div><span>Sin centro de coste</span><strong>{{ $all->whereNull('cost_center_id')->count() }}</strong><small>Ver en el inventario →</small></div></a>
             </section>
 
             <section class="org-section hierarchy-section">
