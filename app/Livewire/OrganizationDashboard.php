@@ -87,7 +87,7 @@ class OrganizationDashboard extends Component
 
     public function unitMetrics(CostCenter $unit): array
     {
-        $ids = $this->subtreeIds($unit);
+        $ids = $this->metricUnitIds($unit);
 
         return [
             'people' => $this->centers->whereIn('id', $ids)->sum(fn ($center) => $this->roleFilter === 'Todos' ? $center->employees->count() : $center->employees->where('role', $this->roleFilter)->count()),
@@ -101,7 +101,7 @@ class OrganizationDashboard extends Component
     {
         abort_unless(in_array($type, ['people', 'vehicles', 'major', 'minor'], true), 404);
         $unit = $this->centers->firstWhere('id', $unitId) ?? abort(404);
-        $ids = $this->subtreeIds($unit);
+        $ids = $this->metricUnitIds($unit);
         $this->detailType = $type;
         $this->detailTitle = match ($type) {
             'people' => 'Personas en '.$unit->name,
@@ -134,6 +134,13 @@ class OrganizationDashboard extends Component
         }
 
         return $ids;
+    }
+
+    private function metricUnitIds(CostCenter $unit): array
+    {
+        return in_array($unit->unit_type, ['Directorio', 'Área', 'Obra'], true)
+            ? $this->subtreeIds($unit)
+            : [$unit->id];
     }
 
     #[Computed]

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\OrganizationDashboard;
 use App\Livewire\ResourceInventory;
 use App\Models\CostCenter;
 use App\Models\Employee;
@@ -54,5 +55,20 @@ class ResourceInventoryTest extends TestCase
         $this->assertSame($workAdmin->id, $crewOne->parent_id);
         $this->assertSame($workAdmin->id, $crewTwo->parent_id);
         $this->assertDatabaseMissing('cost_centers', ['code' => 'CC-O01-CUA']);
+    }
+
+    public function test_work_aggregates_children_but_work_administration_uses_own_counts(): void
+    {
+        $work = CostCenter::create(['name' => 'Obra 1', 'code' => 'CC-O01', 'location' => 'Santiago', 'color' => 'teal', 'unit_type' => 'Obra']);
+        $workAdmin = CostCenter::create(['parent_id' => $work->id, 'name' => 'Administración Obra', 'code' => 'CC-O01-ADM', 'location' => 'Obra 1', 'color' => 'blue', 'unit_type' => 'Administración de obra']);
+        $crew = CostCenter::create(['parent_id' => $workAdmin->id, 'name' => 'Cuadrilla 1', 'code' => 'CC-O01-C01', 'location' => 'Obra 1', 'color' => 'amber', 'unit_type' => 'Cuadrilla']);
+        $workAdmin->employees()->create(['name' => 'Ana Soto', 'role' => 'Administrativos', 'specialty' => 'Administración', 'status' => 'Activo']);
+        $crew->employees()->create(['name' => 'Pedro Díaz', 'role' => 'Obreros', 'specialty' => 'Jornal', 'status' => 'Activo']);
+
+        $dashboard = Livewire::test(OrganizationDashboard::class)->instance();
+
+        $this->assertSame(2, $dashboard->unitMetrics($work)['people']);
+        $this->assertSame(1, $dashboard->unitMetrics($workAdmin)['people']);
+        $this->assertSame(1, $dashboard->unitMetrics($crew)['people']);
     }
 }

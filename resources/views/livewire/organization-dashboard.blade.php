@@ -48,7 +48,7 @@
             </section>
 
             <section class="org-section hierarchy-section">
-                <div class="section-title"><div><h2>Organigrama jerárquico</h2><p>Las cifras incluyen el contenido de todas las unidades inferiores. Haz clic en cualquier número para ver el detalle.</p></div><div class="hierarchy-controls"><label class="role-filter">Cargo<select wire:model.live="roleFilter"><option>Todos</option>@foreach($this->roles as $role)<option>{{ $role }}</option>@endforeach</select></label><div class="metric-legend"><span>P Personas</span><span>V Vehículos</span><span>MM Maquinaria mayor</span><span>Mm Maquinaria menor</span></div></div></div>
+                <div class="section-title"><div><h2>Organigrama jerárquico</h2><p>Las obras muestran el total acumulado; Administración de Obra y cada cuadrilla muestran solo sus recursos propios. Haz clic en un número para ver el detalle.</p></div><div class="hierarchy-controls"><label class="role-filter">Cargo<select wire:model.live="roleFilter"><option>Todos</option>@foreach($this->roles as $role)<option>{{ $role }}</option>@endforeach</select></label><div class="metric-legend"><span>P Personas</span><span>V Vehículos</span><span>MM Maquinaria mayor</span><span>Mm Maquinaria menor</span></div></div></div>
                 <div class="scroll-hint"><span>↔</span> Desplázate horizontalmente para recorrer todas las obras y cuadrillas</div>
                 <div class="hierarchy-scroll" tabindex="0" role="region" aria-label="Organigrama jerárquico desplazable">
                     <div class="hierarchy-canvas">@foreach($this->organizationTree as $rootUnit)<x-org-unit-node :unit="$rootUnit" :dashboard="$this" :level="0" wire:key="root-unit-{{ $rootUnit->id }}" />@endforeach</div>
