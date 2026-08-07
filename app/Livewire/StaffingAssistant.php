@@ -17,7 +17,7 @@ class StaffingAssistant extends Component
 
     public function mount(): void
     {
-        $this->messages[] = ['from' => 'assistant', 'text' => 'Hola. Puedo responder consultas breves sobre disponibilidad, movimientos recientes y distribución de recursos.', 'options' => []];
+        $this->messages[] = ['from' => 'assistant', 'text' => 'Hola. Puedo responder consultas breves sobre disponibilidad, movimientos recientes y distribución de recursos.', 'options' => [], 'workSummary' => []];
     }
 
     public function ask(?string $preset = null): void
@@ -26,12 +26,19 @@ class StaffingAssistant extends Component
         if ($question === '') {
             return;
         }
-        $this->messages[] = ['from' => 'user', 'text' => $question, 'options' => []];
-        $this->messages[] = ['from' => 'assistant', 'text' => $this->answer($question), 'options' => []];
+        $this->messages[] = ['from' => 'user', 'text' => $question, 'options' => [], 'workSummary' => []];
+
+        $answer = $this->answer($question);
+        $this->messages[] = [
+            'from' => 'assistant',
+            'text' => is_array($answer) ? $answer['text'] : $answer,
+            'options' => [],
+            'workSummary' => is_array($answer) ? $answer['workSummary'] : [],
+        ];
         $this->question = '';
     }
 
-    private function answer(string $question): string
+    private function answer(string $question): string|array
     {
         $normalized = mb_strtolower($question);
         if (str_contains($normalized, 'disponible')) {
@@ -47,16 +54,30 @@ class StaffingAssistant extends Component
             return 'Ayer se registraron '.$movements->count().' movimientos: '.$summary.'. Puedes revisar el detalle en el módulo Movimientos.';
         }
         if (str_contains($normalized, 'jornalero') || str_contains($normalized, 'cuadrilla')) {
-            $crews = CostCenter::where('unit_type', 'Cuadrilla')->withCount(['employees as journal_count' => fn ($query) => $query->where('specialty', 'Jornal')])->orderBy('code')->get();
-            $crewSummary = $crews->filter(fn ($crew) => $crew->journal_count > 0)->map(fn ($crew) => $crew->name.' ('.$crew->code.'): '.$crew->journal_count)->join('; ');
             $works = CostCenter::where('unit_type', 'Obra')->orderBy('sort_order')->get();
             $workSummary = $works->map(function ($work) {
                 $ids = $this->descendantIds($work);
+                $crews = CostCenter::whereIn('id', $ids)
+                    ->where('unit_type', 'Cuadrilla')
+                    ->withCount(['employees as journal_count' => fn ($query) => $query->where('specialty', 'Jornal')])
+                    ->orderBy('sort_order')
+                    ->orderBy('name')
+                    ->get();
 
-                return $work->name.': '.Employee::whereIn('cost_center_id', $ids)->where('specialty', 'Jornal')->count();
-            })->join('; ');
+                return [
+                    'name' => $work->name,
+                    'total' => Employee::whereIn('cost_center_id', $ids)->where('specialty', 'Jornal')->count(),
+                    'crews' => $crews->map(fn ($crew) => [
+                        'name' => $crew->name,
+                        'count' => $crew->journal_count,
+                    ])->all(),
+                ];
+            })->all();
 
-            return 'Jornaleros por cuadrilla: '.($crewSummary ?: 'sin jornaleros registrados').'. Totales por obra: '.$workSummary.'.';
+            return [
+                'text' => 'Distribución actual de jornaleros por obra y cuadrilla:',
+                'workSummary' => $workSummary,
+            ];
         }
 
         return 'Puedo ayudarte con tres consultas: recursos disponibles, resumen de movimientos de ayer y cantidad de jornaleros por cuadrilla y obra.';

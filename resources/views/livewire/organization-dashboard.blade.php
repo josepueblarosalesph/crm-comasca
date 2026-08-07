@@ -30,7 +30,6 @@
         <div class="content">
             <section class="page-heading">
                 <div><p class="eyebrow">PERSONAS / VISTA GENERAL</p><h1>Así está Constructora Nexo hoy</h1><p>Una vista clara de tus equipos, desde la oficina hasta cada obra.</p></div>
-                <a class="primary-button" href="{{ route('people.index') }}">Ver personas</a>
             </section>
 
             @php
