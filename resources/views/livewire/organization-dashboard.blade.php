@@ -39,12 +39,18 @@
                 $field = $this->centers->filter(fn($c) => str_starts_with($c->code, 'CC-O'))->flatMap->employees->count();
                 $assignedMachines = $this->centers->sum(fn($center) => $center->machineries->count());
                 $assignedVehicles = $this->centers->sum(fn($center) => $center->vehicles->count());
+                $vehiclesTotal = \App\Models\Vehicle::count();
+                $vehiclesAssigned = \App\Models\Vehicle::whereNotNull('cost_center_id')->count();
+                $majorTotal = \App\Models\Machinery::where('category', 'Mayor')->count();
+                $majorAssigned = \App\Models\Machinery::where('category', 'Mayor')->whereNotNull('cost_center_id')->count();
+                $minorTotal = \App\Models\Machinery::where('category', 'Menor')->count();
+                $minorAssigned = \App\Models\Machinery::where('category', 'Menor')->whereNotNull('cost_center_id')->count();
             @endphp
-            <section class="stats-grid" aria-label="Resumen de dotación">
-                <article class="stat-card"><div class="stat-icon navy">◈</div><div><span>Dotación total</span><strong>{{ $all->count() }}</strong><small><b>+5</b> este mes</small></div></article>
-                <article class="stat-card"><div class="stat-icon green">✓</div><div><span>Personal asignado</span><strong>{{ $assigned }}</strong><small>En {{ $this->centers->count() }} centros de coste</small></div></article>
-                <article class="stat-card"><div class="stat-icon blue">⌂</div><div><span>En obras</span><strong>{{ $field }}</strong><small>Estructura preparada para 5 obras</small></div></article>
-                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'personas']) }}"><div class="stat-icon amber">✦</div><div><span>Sin centro de coste</span><strong>{{ $all->whereNull('cost_center_id')->count() }}</strong><small>Ver en el inventario →</small></div></a>
+            <section class="stats-grid resource-kpis" aria-label="Resumen de recursos asignados y totales">
+                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'personas']) }}"><div class="stat-icon navy">P</div><div><span>Personal</span><strong>{{ $assigned }} <i>/</i> {{ $all->count() }}</strong><small>Asignado / total</small></div></a>
+                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'vehiculos']) }}"><div class="stat-icon green">V</div><div><span>Vehículos</span><strong>{{ $vehiclesAssigned }} <i>/</i> {{ $vehiclesTotal }}</strong><small>Asignados / total</small></div></a>
+                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'mayor']) }}"><div class="stat-icon blue">MM</div><div><span>Maquinaria mayor</span><strong>{{ $majorAssigned }} <i>/</i> {{ $majorTotal }}</strong><small>Asignada / total</small></div></a>
+                <a class="stat-card stat-link" href="{{ route('resources.index', ['tab' => 'menor']) }}"><div class="stat-icon amber">Mm</div><div><span>Maquinaria menor</span><strong>{{ $minorAssigned }} <i>/</i> {{ $minorTotal }}</strong><small>Asignada / total</small></div></a>
             </section>
 
             <section class="org-section hierarchy-section">

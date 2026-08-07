@@ -7,6 +7,7 @@ use App\Livewire\StaffingAssistant;
 use App\Livewire\WorkforceProjection;
 use App\Models\CostCenter;
 use App\Models\PersonnelProjection;
+use App\Models\ResourceMovement;
 use Database\Seeders\CompanySeeder;
 use Database\Seeders\PersonnelProjectionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -50,11 +51,16 @@ class WorkforcePlanningTest extends TestCase
 
     public function test_resource_management_assistant_answers_demo_questions(): void
     {
+        ResourceMovement::create(['resource_type' => 'Vehículo', 'resource_code' => 'TEST-01', 'resource_name' => 'Camioneta prueba', 'previous_cost_center' => 'CC-O01', 'new_cost_center' => 'CC-O02', 'moved_at' => today()->subDay()->setTime(9, 0)]);
+
         Livewire::test(StaffingAssistant::class)
             ->assertSee('Asistente de gestión de recursos')
             ->call('ask', 'Dónde tengo recursos disponibles')
             ->assertSee('Recursos sin centro de coste')
             ->call('ask', 'Cuántos jornaleros tengo por cada cuadrilla y por cada obra')
-            ->assertSee('Jornaleros por cuadrilla');
+            ->assertSee('Jornaleros por cuadrilla')
+            ->call('ask', 'Resume los movimientos del día anterior')
+            ->assertSee('Ayer se registraron 1 movimientos')
+            ->assertSee('1 de Vehículo');
     }
 }

@@ -38,13 +38,13 @@ class StaffingAssistant extends Component
             return 'Recursos sin centro de coste: '.Employee::whereNull('cost_center_id')->count().' personas, '.Vehicle::whereNull('cost_center_id')->count().' vehículos, '.Machinery::whereNull('cost_center_id')->where('category', 'Mayor')->count().' máquinas mayores y '.Machinery::whereNull('cost_center_id')->where('category', 'Menor')->count().' máquinas menores.';
         }
         if (str_contains($normalized, 'movimiento') || str_contains($normalized, 'día anterior') || str_contains($normalized, 'ayer')) {
-            $movements = ResourceMovement::whereDate('moved_at', yesterday())->get();
+            $movements = ResourceMovement::whereDate('moved_at', today()->subDay())->get();
             if ($movements->isEmpty()) {
                 return 'No hay movimientos registrados durante el día anterior.';
             }
             $summary = $movements->groupBy('resource_type')->map(fn ($items, $type) => $items->count().' de '.$type)->values()->join(', ');
 
-            return 'Ayer se registraron '.$movements->count().' movimientos: '.$summary.'. Puedes revisar el detalle en Inventario de Recursos → Movimientos.';
+            return 'Ayer se registraron '.$movements->count().' movimientos: '.$summary.'. Puedes revisar el detalle en el módulo Movimientos.';
         }
         if (str_contains($normalized, 'jornalero') || str_contains($normalized, 'cuadrilla')) {
             $crews = CostCenter::where('unit_type', 'Cuadrilla')->withCount(['employees as journal_count' => fn ($query) => $query->where('specialty', 'Jornal')])->orderBy('code')->get();
