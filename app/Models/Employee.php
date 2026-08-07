@@ -44,6 +44,11 @@ class Employee extends Model
         return $this->hasMany(self::class, 'supervisor_id')->orderBy('role')->orderBy('name');
     }
 
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(Vehicle::class)->orderBy('name');
+    }
+
     public function descendants(): array
     {
         $ids = [];
@@ -52,6 +57,7 @@ class Employee extends Model
             $ids = array_merge($ids, $pending);
             $pending = self::whereIn('supervisor_id', $pending)->pluck('id')->all();
         }
+
         return array_values(array_unique($ids));
     }
 

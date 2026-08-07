@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\CostCentersManager;
+use App\Livewire\OrganizationDashboard;
 use App\Livewire\PersonShow;
 use App\Models\CostCenter;
 use App\Models\Employee;
@@ -62,12 +63,10 @@ class PersonnelManagementTest extends TestCase
         $this->assertSame($root->id, $secondLevel->supervisor_id);
         $this->assertSame($secondLevel->id, $thirdLevel->supervisor_id);
 
-        Livewire::test(\App\Livewire\OrganizationDashboard::class)
-            ->call('toggleCenter', $center->id)
-            ->call('toggleNames')
-            ->call('togglePerson', $root->id)
+        Livewire::test(OrganizationDashboard::class)
+            ->call('openDetail', $center->id, 'people')
+            ->assertSee($root->name)
             ->assertSee($secondLevel->name)
-            ->call('togglePerson', $secondLevel->id)
             ->assertSee($thirdLevel->name);
     }
 
@@ -100,7 +99,7 @@ class PersonnelManagementTest extends TestCase
     {
         $person = Employee::where('name', 'Alejandra Bravo')->firstOrFail();
 
-        Livewire::test(\App\Livewire\OrganizationDashboard::class)
+        Livewire::test(OrganizationDashboard::class)
             ->set('search', 'Alejandra')
             ->assertSee('Alejandra Bravo')
             ->assertSee(route('people.show', $person), false)
@@ -108,18 +107,14 @@ class PersonnelManagementTest extends TestCase
             ->assertSet('search', '');
     }
 
-    public function test_organization_chart_defaults_to_numbers_and_can_show_names(): void
+    public function test_organization_chart_defaults_to_numbers_and_can_open_names(): void
     {
         $center = CostCenter::where('code', 'CC-O01')->firstOrFail();
         $root = $center->employees()->whereNull('supervisor_id')->firstOrFail();
 
-        Livewire::test(\App\Livewire\OrganizationDashboard::class)
-            ->call('toggleCenter', $center->id)
-            ->assertSet('showNames', false)
-            ->assertSee('Total del centro')
+        Livewire::test(OrganizationDashboard::class)
             ->assertDontSee($root->name)
-            ->call('toggleNames')
-            ->assertSet('showNames', true)
+            ->call('openDetail', $center->id, 'people')
             ->assertSee($root->name);
     }
 }

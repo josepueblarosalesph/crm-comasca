@@ -9,9 +9,13 @@ use Livewire\Component;
 class PersonShow extends Component
 {
     public Employee $employee;
+
     public string $status = '';
+
     public ?int $costCenterId = null;
+
     public ?int $supervisorId = null;
+
     public bool $saved = false;
 
     public function mount(Employee $employee): void
@@ -33,12 +37,14 @@ class PersonShow extends Component
             $supervisor = Employee::findOrFail($this->supervisorId);
             if ($supervisor->cost_center_id !== $this->costCenterId || $supervisor->id === $this->employee->id || in_array($supervisor->id, $this->employee->descendants(), true) || ! $supervisor->canSupervise($this->employee)) {
                 $this->addError('supervisorId', 'La jefatura debe ser del mismo centro, tener un rango igual o superior y no puede generar un ciclo.');
+
                 return;
             }
         }
 
         $this->employee->update(['status' => $this->status, 'cost_center_id' => $this->costCenterId, 'supervisor_id' => $this->supervisorId]);
-        $this->employee->refresh()->load(['costCenter', 'supervisor']);
+        $this->employee->vehicles()->update(['cost_center_id' => $this->costCenterId]);
+        $this->employee->refresh()->load(['costCenter', 'supervisor', 'vehicles']);
         $this->saved = true;
     }
 
@@ -51,6 +57,7 @@ class PersonShow extends Component
             ->whereIn('role', $eligibleRoles)->whereNotIn('id', $excluded)
             ->orderByRaw("CASE role WHEN 'Gerencia' THEN 1 WHEN 'Jefatura' THEN 2 WHEN 'Supervisores' THEN 3 WHEN 'Capataces' THEN 4 ELSE 5 END")
             ->orderBy('name')->get();
+
         return view('livewire.person-show', ['centers' => CostCenter::orderBy('name')->get(), 'supervisors' => $supervisors])->layout('components.layouts.app');
     }
 }

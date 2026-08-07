@@ -29,10 +29,10 @@ class WorkforcePlanningTest extends TestCase
 
         Livewire::test(OrganizationDashboard::class)
             ->set('roleFilter', 'Obreros')
-            ->call('toggleCenter', $center->id)
             ->assertSet('roleFilter', 'Obreros')
-            ->assertSee('Total filtrado')
-            ->assertSee('24');
+            ->assertSee('24')
+            ->call('openDetail', $center->id, 'people')
+            ->assertSee('Obreros');
     }
 
     public function test_a_projection_can_be_created_and_deleted(): void

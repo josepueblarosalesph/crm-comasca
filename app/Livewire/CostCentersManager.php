@@ -9,10 +9,15 @@ use Livewire\Component;
 class CostCentersManager extends Component
 {
     public ?int $editingId = null;
+
     public string $name = '';
+
     public string $code = '';
+
     public string $location = '';
+
     public string $color = 'blue';
+
     public bool $showForm = false;
 
     protected function rules(): array
@@ -23,26 +28,32 @@ class CostCentersManager extends Component
     #[Computed]
     public function centers()
     {
-        return CostCenter::withCount('employees')->orderBy('name')->get();
+        return CostCenter::withCount(['employees', 'machineries', 'vehicles'])->orderBy('name')->get();
     }
 
     public function create(): void
     {
-        $this->resetForm(); $this->showForm = true;
+        $this->resetForm();
+        $this->showForm = true;
     }
 
     public function edit(int $id): void
     {
         $center = CostCenter::findOrFail($id);
-        $this->editingId = $id; $this->name = $center->name; $this->code = $center->code;
-        $this->location = $center->location; $this->color = $center->color; $this->showForm = true;
+        $this->editingId = $id;
+        $this->name = $center->name;
+        $this->code = $center->code;
+        $this->location = $center->location;
+        $this->color = $center->color;
+        $this->showForm = true;
     }
 
     public function save(): void
     {
         $data = $this->validate();
         CostCenter::updateOrCreate(['id' => $this->editingId], $data);
-        $this->resetForm(); unset($this->centers);
+        $this->resetForm();
+        unset($this->centers);
     }
 
     public function delete(int $id): void
@@ -54,7 +65,9 @@ class CostCentersManager extends Component
     public function resetForm(): void
     {
         $this->reset(['editingId', 'name', 'code', 'location']);
-        $this->color = 'blue'; $this->showForm = false; $this->resetValidation();
+        $this->color = 'blue';
+        $this->showForm = false;
+        $this->resetValidation();
     }
 
     public function render()
