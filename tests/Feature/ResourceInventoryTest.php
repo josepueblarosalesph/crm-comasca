@@ -8,6 +8,8 @@ use App\Models\Employee;
 use App\Models\Machinery;
 use App\Models\ResourceMovement;
 use App\Models\Vehicle;
+use Database\Seeders\CompanySeeder;
+use Database\Seeders\OrganizationHierarchySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Livewire\Livewire;
@@ -39,5 +41,18 @@ class ResourceInventoryTest extends TestCase
         $this->get('/inventario-recursos')->assertOk()->assertSee('Inventario de Recursos')->assertSee('Maquinaria Mayor')->assertSee('Maquinaria Menor');
         $this->assertFalse(Route::has('projection.index'));
         $this->assertFalse(Route::has('people.available'));
+    }
+
+    public function test_crews_descend_directly_from_work_administration(): void
+    {
+        $this->seed([CompanySeeder::class, OrganizationHierarchySeeder::class]);
+
+        $workAdmin = CostCenter::where('code', 'CC-O01-ADM')->firstOrFail();
+        $crewOne = CostCenter::where('code', 'CC-O01-C01')->firstOrFail();
+        $crewTwo = CostCenter::where('code', 'CC-O01-C02')->firstOrFail();
+
+        $this->assertSame($workAdmin->id, $crewOne->parent_id);
+        $this->assertSame($workAdmin->id, $crewTwo->parent_id);
+        $this->assertDatabaseMissing('cost_centers', ['code' => 'CC-O01-CUA']);
     }
 }

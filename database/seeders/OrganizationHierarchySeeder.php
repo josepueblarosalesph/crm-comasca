@@ -28,12 +28,18 @@ class OrganizationHierarchySeeder extends Seeder
                 'color' => $number % 2 ? 'teal' : 'purple', 'unit_type' => 'Obra', 'sort_order' => $number]);
             $workAdmin = $unit('CC-O0'.$number.'-ADM', ['parent_id' => $work->id, 'name' => 'Administración Obra', 'location' => 'Obra '.$number,
                 'color' => 'blue', 'unit_type' => 'Administración de obra', 'sort_order' => 1]);
-            $crews = $unit('CC-O0'.$number.'-CUA', ['parent_id' => $work->id, 'name' => 'Cuadrillas', 'location' => 'Obra '.$number,
-                'color' => 'amber', 'unit_type' => 'Grupo de cuadrillas', 'sort_order' => 2]);
-            $crewOne = $unit('CC-O0'.$number.'-C01', ['parent_id' => $crews->id, 'name' => 'Cuadrilla 1', 'location' => 'Obra '.$number,
+            $crewOne = $unit('CC-O0'.$number.'-C01', ['parent_id' => $workAdmin->id, 'name' => 'Cuadrilla 1', 'location' => 'Obra '.$number,
                 'color' => 'teal', 'unit_type' => 'Cuadrilla', 'sort_order' => 1]);
-            $crewTwo = $unit('CC-O0'.$number.'-C02', ['parent_id' => $crews->id, 'name' => 'Cuadrilla 2', 'location' => 'Obra '.$number,
+            $crewTwo = $unit('CC-O0'.$number.'-C02', ['parent_id' => $workAdmin->id, 'name' => 'Cuadrilla 2', 'location' => 'Obra '.$number,
                 'color' => 'purple', 'unit_type' => 'Cuadrilla', 'sort_order' => 2]);
+
+            // Elimina la antigua caja intermedia sin perder recursos asignados directamente a ella.
+            if ($legacyCrewGroup = CostCenter::where('code', 'CC-O0'.$number.'-CUA')->first()) {
+                $legacyCrewGroup->employees()->update(['cost_center_id' => $workAdmin->id]);
+                $legacyCrewGroup->machineries()->update(['cost_center_id' => $workAdmin->id]);
+                $legacyCrewGroup->vehicles()->update(['cost_center_id' => $workAdmin->id]);
+                $legacyCrewGroup->delete();
+            }
 
             // Distribuye la dotación existente a sus unidades operativas solo la primera vez.
             foreach ($work->employees()->get() as $index => $employee) {
